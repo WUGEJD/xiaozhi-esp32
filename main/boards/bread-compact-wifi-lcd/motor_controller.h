@@ -10,12 +10,9 @@
 class MotorController {
 public:
     MotorController(gpio_num_t in1_1, gpio_num_t in2_1,
-                    gpio_num_t in1_2, gpio_num_t in2_2,
-                    gpio_num_t in1_3, gpio_num_t in2_3,
-                    gpio_num_t in1_4, gpio_num_t in2_4)
-        : pins_{{in1_1, in2_1}, {in1_2, in2_2},
-                {in1_3, in2_3}, {in1_4, in2_4}} {
-        for (int i = 0; i < 4; ++i) {
+                    gpio_num_t in1_2, gpio_num_t in2_2)
+        : pins_{{in1_1, in2_1}, {in1_2, in2_2}} {
+        for (int i = 0; i < 2; ++i) {
             gpio_config_t io_conf = {};
             io_conf.intr_type = GPIO_INTR_DISABLE;
             io_conf.mode = GPIO_MODE_OUTPUT;
@@ -35,6 +32,7 @@ public:
 
         esp_timer_create(&timer_args_, &timer_);
         esp_timer_start_periodic(timer_, 100 * 1000);
+
         RegisterTools();
     }
 
@@ -47,7 +45,7 @@ public:
     }
 
     void SetMotor(int index, int direction, uint32_t duration_ms = 1000) {
-        if (index < 0 || index >= 4) {
+        if (index < 0 || index >= 2) {
             return;
         }
 
@@ -70,26 +68,26 @@ public:
     }
 
     void Stop(int index) {
-        if (index < 0 || index >= 4) {
+        if (index < 0 || index >= 2) {
             return;
         }
+
         gpio_set_level(pins_[index].first, 0);
         gpio_set_level(pins_[index].second, 0);
         deadline_[index] = 0;
     }
 
     void StopAll() {
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 2; ++i) {
             Stop(i);
         }
     }
 
     void MoveAll(int direction, uint32_t duration_ms = 1000) {
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 2; ++i) {
             SetMotor(i, direction, duration_ms);
         }
     }
-
 private:
     struct MotorPins {
         gpio_num_t first;
@@ -100,7 +98,7 @@ private:
         auto* controller = static_cast<MotorController*>(arg);
         int64_t now = esp_timer_get_time() / 1000;
 
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 2; ++i) {
             if (controller->deadline_[i] != 0 &&
                 now >= controller->deadline_[i]) {
                 controller->Stop(i);
@@ -113,17 +111,20 @@ private:
 
         mcp_server.AddTool(
             "self.motor.move",
-            "Control one or all motors. motor: 0 means all, 1-4 means one motor. "
-            "direction: 1 forward, 2 reverse, 0 stop. duration_ms is 100-10000 milliseconds.",
+            "Control one or both motors. "
+            "motor: 0 means both, 1 means motor A, 2 means motor B. "
+            "direction: 1 forward, 2 reverse, 0 stop. "
+            "duration_ms: 100-10000 milliseconds.",
             PropertyList({
-                Property("motor", kPropertyTypeInteger, 0, 0, 4),
+                Property("motor", kPropertyTypeInteger, 0, 0, 2),
                 Property("direction", kPropertyTypeInteger, 0, 0, 2),
                 Property("duration_ms", kPropertyTypeInteger, 2000, 100, 10000)
             }),
-            [this](const PropertyList& properties) -> ReturnValue {
+            [this](const PropertyList& properties) -> ToolResult {
                 int motor = properties["motor"].value<int>();
                 int direction = properties["direction"].value<int>();
-                int duration_ms = properties["duration_ms"].value<int>();
+                int duration_ms =
+                    properties["duration_ms"].value<int>();
 
                 if (direction == 0) {
                     if (motor == 0) {
@@ -135,10 +136,32 @@ private:
                 }
 
                 if (motor == 0) {
-                    MoveAll(direction, static_cast<uint32_t>(duration_ms));
+                    MoveAll(direction,
+                            static_cast<uint32_t>(duration_ms));
                 } else {
                     SetMotor(motor - 1, direction,
                              static_cast<uint32_t>(duration_ms));
                 }
 
-                retur
+                return true;
+            }
+        );
+
+        mcp_server.AddTool(
+            "self.motor.stop_all",
+            "Stop both motors immediately.",
+            PropertyList(),
+            [this](const PropertyList&) -> ToolResult {
+                StopAll();
+                return true;
+            }
+        );
+    }
+
+    MotorPins pins_[2];
+    uint64_t deadline_[2] = {};
+    esp_timer_handle_t timer_ = nullptr;
+    esp_timer_create_args_t timer_args_ = {};
+};
+
+#endif // MOTOR_CONTROLLER_H
