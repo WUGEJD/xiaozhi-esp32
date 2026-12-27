@@ -8,6 +8,8 @@
 #include "mcp_server.h"
 #include "lamp_controller.h"
 #include "led/single_led.h"
+#include "motor_controller.h"
+
 
 #include <esp_log.h>
 #include <driver/i2c_master.h>
@@ -136,7 +138,13 @@ private:
     // 物联网初始化，添加对 AI 可见设备
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
-    }
+        static MotorController motor(
+        MOTOR1_IN1_GPIO, MOTOR1_IN2_GPIO,
+        MOTOR2_IN1_GPIO, MOTOR2_IN2_GPIO,
+        MOTOR3_IN1_GPIO, MOTOR3_IN2_GPIO,
+        MOTOR4_IN1_GPIO, MOTOR4_IN2_GPIO
+    );
+}
 
 public:
     CompactWifiBoardLCD() :
