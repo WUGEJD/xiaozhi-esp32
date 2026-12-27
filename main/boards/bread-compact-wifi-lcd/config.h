@@ -286,4 +286,14 @@
 // A MCP Test: Control a lamp
 #define LAMP_GPIO GPIO_NUM_18
 
+// 四路电机驱动方向脚（不要改动麦克风、功放、屏幕引脚）
+#define MOTOR1_IN1_GPIO GPIO_NUM_12
+#define MOTOR1_IN2_GPIO GPIO_NUM_13
+#define MOTOR2_IN1_GPIO GPIO_NUM_14
+#define MOTOR2_IN2_GPIO GPIO_NUM_38
+#define MOTOR3_IN1_GPIO GPIO_NUM_39
+#define MOTOR3_IN2_GPIO GPIO_NUM_10
+#define MOTOR4_IN1_GPIO GPIO_NUM_11
+#define MOTOR4_IN2_GPIO GPIO_NUM_9
+
 #endif // _BOARD_CONFIG_H_
