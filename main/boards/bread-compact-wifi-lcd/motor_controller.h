@@ -1,4 +1,4 @@
-￼Enter file contents here
+Enter file contents here
 #ifndef MOTOR_CONTROLLER_H
 #define MOTOR_CONTROLLER_H
 
