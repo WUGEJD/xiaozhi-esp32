@@ -144,7 +144,8 @@ private:
             MOTOR1_IN1_GPIO, MOTOR1_IN2_GPIO,
             MOTOR2_IN1_GPIO, MOTOR2_IN2_GPIO
         );
-    }
+    }      
+    
 
 public:
     CompactWifiBoardLCD() :
