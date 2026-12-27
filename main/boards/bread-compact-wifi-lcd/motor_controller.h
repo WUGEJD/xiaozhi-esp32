@@ -1,4 +1,3 @@
-￼Enter file contents here
 #ifndef MOTOR_CONTROLLER_H
 #define MOTOR_CONTROLLER_H
 
@@ -11,11 +10,11 @@
 class MotorController {
 public:
     MotorController(gpio_num_t in1_1, gpio_num_t in2_1,
-                   gpio_num_t in1_2, gpio_num_t in2_2,
-                   gpio_num_t in1_3, gpio_num_t in2_3,
-                   gpio_num_t in1_4, gpio_num_t in2_4)
+                    gpio_num_t in1_2, gpio_num_t in2_2,
+                    gpio_num_t in1_3, gpio_num_t in2_3,
+                    gpio_num_t in1_4, gpio_num_t in2_4)
         : pins_{{in1_1, in2_1}, {in1_2, in2_2},
-               {in1_3, in2_3}, {in1_4, in2_4}} {
+                {in1_3, in2_3}, {in1_4, in2_4}} {
         for (int i = 0; i < 4; ++i) {
             gpio_config_t io_conf = {};
             io_conf.intr_type = GPIO_INTR_DISABLE;
@@ -28,7 +27,6 @@ public:
             Stop(i);
         }
 
-        timer_args_ = {};
         timer_args_.callback = &TimerCallback;
         timer_args_.arg = this;
         timer_args_.dispatch_method = ESP_TIMER_TASK;
@@ -37,7 +35,6 @@ public:
 
         esp_timer_create(&timer_args_, &timer_);
         esp_timer_start_periodic(timer_, 100 * 1000);
-
         RegisterTools();
     }
 
@@ -64,7 +61,7 @@ public:
             gpio_set_level(pins_[index].second, 1);
         }
 
-        if (direction != 0 && duration_ms > 0) {
+        if (direction != 0) {
             deadline_[index] =
                 esp_timer_get_time() / 1000 + duration_ms;
         } else {
@@ -76,7 +73,6 @@ public:
         if (index < 0 || index >= 4) {
             return;
         }
-
         gpio_set_level(pins_[index].first, 0);
         gpio_set_level(pins_[index].second, 0);
         deadline_[index] = 0;
@@ -113,47 +109,36 @@ private:
     }
 
     void RegisterTools() {
-        auto& mcp = McpServer::GetInstance();
+        auto& mcp_server = McpServer::GetInstance();
 
-        mcp.AddTool(
+        mcp_server.AddTool(
             "self.motor.move",
-            "控制电机正转或反转。motor: 1到4表示单个电机，0表示全部电机；direction: 1正转，2反转，0停止；duration_ms: 运行毫秒数。",
+            "Control one or all motors. motor: 0 means all, 1-4 means one motor. "
+            "direction: 1 forward, 2 reverse, 0 stop. duration_ms is 100-10000 milliseconds.",
+            PropertyList({
+                Property("motor", kPropertyTypeInteger, 0, 0, 4),
+                Property("direction", kPropertyTypeInteger, 0, 0, 2),
+                Property("duration_ms", kPropertyTypeInteger, 2000, 100, 10000)
+            }),
             [this](const PropertyList& properties) -> ReturnValue {
                 int motor = properties["motor"].value<int>();
                 int direction = properties["direction"].value<int>();
                 int duration_ms = properties["duration_ms"].value<int>();
 
-                if (duration_ms < 100) {
-                    duration_ms = 100;
-                }
-                if (duration_ms > 10000) {
-                    duration_ms = 10000;
+                if (direction == 0) {
+                    if (motor == 0) {
+                        StopAll();
+                    } else {
+                        Stop(motor - 1);
+                    }
+                    return true;
                 }
 
                 if (motor == 0) {
-                    MoveAll(direction, duration_ms);
+                    MoveAll(direction, static_cast<uint32_t>(duration_ms));
                 } else {
-                    SetMotor(motor - 1, direction, duration_ms);
+                    SetMotor(motor - 1, direction,
+                             static_cast<uint32_t>(duration_ms));
                 }
 
-                return std::string("电机动作已执行");
-            }
-        );
-
-        mcp.AddTool(
-            "self.motor.stop_all",
-            "立即停止全部电机。",
-            [this](const PropertyList&) -> ReturnValue {
-                StopAll();
-                return std::string("全部电机已停止");
-            }
-        );
-    }
-
-    MotorPins pins_[4];
-    uint64_t deadline_[4] = {};
-    esp_timer_handle_t timer_ = nullptr;
-    esp_timer_create_args_t timer_args_;
-};
-
-#endif
+                retur
