@@ -1,4 +1,4 @@
-Enter file contents here
+
 #ifndef MOTOR_CONTROLLER_H
 #define MOTOR_CONTROLLER_H
 
@@ -147,7 +147,7 @@ private:
         auto* controller = static_cast<MotorController*>(arg);
         int64_t now = esp_timer_get_time() / 1000;
 
-            / 1000;
+            
 
         for (int i = 0; i < 4; ++i) {
             if (controller->deadline_[i] != 0 &&
